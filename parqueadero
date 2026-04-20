@@ -1,0 +1,168 @@
+#include <iostream>
+#include <string>
+
+#define FILAS 20
+#define COLUMNAS 20
+#define MAX 100
+
+struct Vehiculo {
+    std::string placa;
+    int hEntrada;
+    int mEntrada;
+    int fila;
+    int col;
+    bool activo;
+};
+
+// ---------------- FUNCIONES ----------------
+
+void inicializarMapa(char parqueadero[FILAS][COLUMNAS]) {
+    for(int i = 0; i < FILAS; i++) {
+        for(int j = 0; j < COLUMNAS; j++) {
+            if(i == 0 && j == 0)
+                parqueadero[i][j] = 'E'; // Entrada
+            else if(i == FILAS-1 && j == COLUMNAS-1)
+                parqueadero[i][j] = 'S'; // Salida
+            else if(i % 2 == 0)
+                parqueadero[i][j] = '.'; // Vía
+            else
+                parqueadero[i][j] = 'P'; // Parqueadero
+        }
+    }
+}
+
+void mostrarMapa(char parqueadero[FILAS][COLUMNAS]) {
+    std::cout << "\nMAPA DEL PARQUEADERO\n";
+    for(int i = 0; i < FILAS; i++) {
+        for(int j = 0; j < COLUMNAS; j++) {
+            std::cout << parqueadero[i][j] << " ";
+        }
+        std::cout << std::endl;
+    }
+}
+
+int calcularPago(int hE, int mE, int hS, int mS) {
+    int minutosEntrada = hE * 60 + mE;
+    int minutosSalida = hS * 60 + mS;
+    int total = minutosSalida - minutosEntrada;
+
+    int horas = total / 60;
+    if(total % 60 != 0)
+        horas++;
+
+    return horas * 2000;
+}
+
+void ingresarVehiculo(char parqueadero[FILAS][COLUMNAS], Vehiculo *vehiculos) {
+    std::string placa;
+    int h, m;
+
+    std::cout << "Ingrese placa: ";
+    std::cin >> placa;
+
+    std::cout << "Hora entrada (h m): ";
+    std::cin >> h >> m;
+
+    for(int i = 0; i < MAX; i++) {
+        if(!vehiculos[i].activo) {
+
+            for(int f = 0; f < FILAS; f++) {
+                for(int c = 0; c < COLUMNAS; c++) {
+
+                    if(parqueadero[f][c] == 'P') {
+
+                        parqueadero[f][c] = 'O';
+
+                        vehiculos[i].placa = placa;
+                        vehiculos[i].hEntrada = h;
+                        vehiculos[i].mEntrada = m;
+                        vehiculos[i].fila = f;
+                        vehiculos[i].col = c;
+                        vehiculos[i].activo = true;
+
+                        std::cout << "Vehiculo ingresado en (" << f << "," << c << ")\n";
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    std::cout << "No hay espacio disponible\n";
+}
+
+void retirarVehiculo(char parqueadero[FILAS][COLUMNAS], Vehiculo *vehiculos) {
+    std::string placa;
+    int h, m;
+
+    std::cout << "Ingrese placa: ";
+    std::cin >> placa;
+
+    for(int i = 0; i < MAX; i++) {
+        if(vehiculos[i].activo && vehiculos[i].placa == placa) {
+
+            std::cout << "Hora salida (h m): ";
+            std::cin >> h >> m;
+
+            int pago = calcularPago(
+                vehiculos[i].hEntrada,
+                vehiculos[i].mEntrada,
+                h,
+                m
+            );
+
+            parqueadero[vehiculos[i].fila][vehiculos[i].col] = 'P';
+            vehiculos[i].activo = false;
+
+            std::cout << "Total a pagar: $" << pago << std::endl;
+            return;
+        }
+    }
+
+    std::cout << "Vehiculo no encontrado\n";
+}
+
+void mostrarDisponibilidad(char parqueadero[FILAS][COLUMNAS]) {
+    int libres = 0, ocupados = 0;
+
+    for(int i = 0; i < FILAS; i++) {
+        for(int j = 0; j < COLUMNAS; j++) {
+            if(parqueadero[i][j] == 'P') libres++;
+            if(parqueadero[i][j] == 'O') ocupados++;
+        }
+    }
+
+    std::cout << "Libres: " << libres << " | Ocupados: " << ocupados << std::endl;
+}
+
+// ---------------- MAIN ----------------
+
+int main() {
+    char parqueadero[FILAS][COLUMNAS];
+    Vehiculo vehiculos[MAX];
+
+    for(int i = 0; i < MAX; i++) {
+        vehiculos[i].activo = false;
+    }
+
+    inicializarMapa(parqueadero);
+
+    int opcion;
+
+    do {
+        std::cout << "\n1. Mostrar mapa\n2. Ingresar vehiculo\n3. Retirar vehiculo\n4. Disponibilidad\n0. Salir\nOpcion: ";
+        std::cin >> opcion;
+
+        if(opcion == 1)
+            mostrarMapa(parqueadero);
+        else if(opcion == 2)
+            ingresarVehiculo(parqueadero, vehiculos);
+        else if(opcion == 3)
+            retirarVehiculo(parqueadero, vehiculos);
+        else if(opcion == 4)
+            mostrarDisponibilidad(parqueadero);
+
+    } while(opcion != 0);
+
+    return 0;
+}
